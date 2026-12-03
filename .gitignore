@@ -1,0 +1,5 @@
+/config.json
+/shared/
+/.venv/
+__pycache__/
+*.py[cod]

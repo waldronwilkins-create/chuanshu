@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F7F6F2">
+  <title>传书</title>
+  <script defer nonce="__HOMEDROP_NONCE__" src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.13/dist/index.global.js" integrity="sha384-P0V9YU7TFy919I0oVLXiqiUsdiJiaV+QKGysF4Lx+s901F1X9+zjFV0mc6pRKCKq" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --paper: #f7f6f2; --white: #fff; --ink: #111; --muted: #7a7872; --quiet: #a8a59e;
+      --line: #e6e4dd; --edge: #d8d5cc; --green: #4a6151; --red: #b5493a;
+      --sans: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+      --serif: "Iowan Old Style", Georgia, "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+      font-family: var(--sans); font-size: 16px; line-height: 1.5; color: var(--ink); background: var(--paper);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body, h1, h2, p, ol, ul { margin: 0; }
+    ol, ul { padding: 0; list-style: none; }
+    button, input { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { color: inherit; cursor: pointer; }
+    a { color: inherit; text-decoration: none; }
+    button:disabled { cursor: wait; opacity: .56; }
+    button, a, input, .file-row, .drop-zone, .meter span { transition: background-color 200ms, color 200ms, border-color 200ms, width 200ms; }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .icon { display: block; flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .label { font-size: .67rem; font-weight: 650; letter-spacing: .21em; text-transform: uppercase; color: #6f6d66; }
+    .numbers { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .brand { font: 400 2.65rem/1.1 var(--serif); letter-spacing: .08em; }
+    .brand-block { display: grid; gap: 10px; justify-items: start; }
+    .frame { width: min(calc(100% - 48px), 960px); margin-inline: auto; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 36px 0 24px; border-bottom: 1px solid var(--edge); }
+    .header-actions, .dialog-actions { display: flex; gap: 8px; align-items: center; }
+    .btn, .text-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 13px; border: 1px solid var(--edge); border-radius: 4px; background: var(--white); font-size: .85rem; white-space: nowrap; }
+    .btn:hover, .text-btn:hover { background: #efede7; }
+    .btn .icon, .text-btn .icon { width: 16px; height: 16px; }
+    .text-btn { background: transparent; border-color: transparent; }
+    .btn-primary { background: var(--ink); border-color: var(--ink); color: var(--white); }
+    .btn-primary:hover { background: #2c2c2c; }
+    .btn-danger { background: var(--red); border-color: var(--red); color: var(--white); }
+    .btn-danger:hover { background: #93392d; border-color: #93392d; }
+    .auth-screen { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 24px; }
+    .auth-card { width: min(100%, 360px); background: var(--white); border: 1px solid var(--line); border-radius: 8px; padding: 32px; }
+    .auth-card .brand { margin-top: 12px; font-size: 3rem; }
+    .auth-card .auth-form { margin-top: 31px; padding-top: 24px; border-top: 1px solid var(--line); }
+    .field { display: grid; gap: 8px; font-size: .86rem; }
+    .field input { width: 100%; min-height: 46px; padding: 8px 12px; border: 1px solid var(--edge); border-radius: 4px; background: var(--white); color: var(--ink); font-size: 1rem; }
+    .field input:focus { border-color: var(--ink); }
+    .auth-form .btn { width: 100%; margin-top: 14px; }
+    .error { color: var(--red); font-size: .85rem; }
+    .error:empty { display: none; }
+    .auth-form .error, .dialog-body .error { margin-top: 10px; }
+    .workspace { padding-block: 36px 56px; }
+    .section-label { margin-bottom: 10px; }
+    .drop-zone { display: grid; place-items: center; padding: 22px 16px; min-height: 166px; width: 100%; border: 1px dashed #cbc8bf; border-radius: 8px; background: var(--paper); }
+    .drop-zone:hover { border-color: #8c887e; background: #f2f0ea; }
+    .drop-zone.dragging { background: #efece6; border: 1px solid var(--ink); }
+    .drop-copy { display: grid; gap: 6px; justify-items: center; }
+    .drop-copy > .icon { width: 26px; height: 26px; margin-bottom: 2px; }
+    .drop-copy strong { font-size: 1rem; font-weight: 600; }
+    .drop-copy small { font-size: .79rem; color: #6f6d66; }
+    .queue-section { margin-top: 23px; }
+    .queue { display: grid; gap: 7px; }
+    .ticket { background: var(--white); border: 1px solid var(--line); border-radius: 4px; padding: 11px 13px; }
+    .ticket-line, .ticket-status { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .ticket-name { min-width: 0; overflow-wrap: anywhere; font-size: .87rem; }
+    .ticket-status { flex: none; font-size: .79rem; color: #6f6d66; }
+    .ticket[data-state="done"] .ticket-status { color: var(--green); }
+    .ticket[data-state="error"] .ticket-status { color: var(--red); }
+    .ticket .error { padding-top: 5px; }
+    .meter { height: 2px; overflow: hidden; background: #eeece6; margin-top: 9px; }
+    .meter span { display: block; width: 0; height: 100%; background: var(--ink); }
+    .ticket[data-state="done"] .meter span { background: var(--green); }
+    .directory { margin-top: 36px; }
+    .directory-top { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .directory-title { font-size: 1.2rem; font-weight: 600; margin-top: 3px; }
+    .breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; font-size: .84rem; min-width: 0; margin: 0 -4px 9px; }
+    .breadcrumbs li { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; min-width: 0; }
+    .breadcrumbs li + li::before { content: "/"; color: var(--muted); }
+    .crumb { padding: 0 4px; min-height: 44px; display: inline-flex; align-items: center; border: 0; border-radius: 4px; background: transparent; overflow-wrap: anywhere; word-break: break-word; text-align: left; }
+    button.crumb:hover { background: #efede7; }
+    [aria-current="page"] { font-weight: 650; }
+    .file-panel { border: 1px solid var(--line); border-radius: 8px; background: var(--white); overflow: hidden; }
+    .file-row { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(70px, .55fr) minmax(122px, .9fr) minmax(140px, auto); align-items: center; gap: 12px; padding: 0 16px; }
+    .file-head { min-height: 43px; background: #fcfbf8; color: #6f6d66; font-size: .75rem; border-bottom: 1px solid var(--line); }
+    .file-list .file-row { min-height: 62px; font-size: .88rem; }
+    .file-list .file-row + .file-row { border-top: 1px solid var(--line); }
+    .file-list .file-row:hover { background: #faf9f5; }
+    .file-name { display: flex; align-items: center; min-width: 0; gap: 10px; padding: 7px 0; overflow-wrap: anywhere; text-align: left; }
+    button.file-name { border: 0; min-height: 44px; background: transparent; font-weight: 600; }
+    button.file-name:hover span { text-decoration: underline; text-underline-offset: 3px; }
+    .file-meta { display: contents; }
+    .file-meta > * { font-size: .76rem; color: var(--muted); }
+    .file-actions { display: flex; justify-content: flex-end; gap: 3px; }
+    .file-actions .text-btn { padding-inline: 7px; font-size: .78rem; }
+    .file-actions .delete-btn:hover { color: var(--red); background: #faf1ed; }
+    .empty { min-height: 178px; display: grid; place-content: center; justify-items: center; gap: 6px; padding: 24px 16px; text-align: center; }
+    .empty .icon { width: 25px; height: 25px; color: #6f6d66; margin-bottom: 3px; }
+    .empty h2 { font: 400 1.24rem/1.4 var(--serif); }
+    .empty p { color: var(--muted); font-size: .83rem; }
+    .count { font-size: .78rem; white-space: nowrap; }
+    .notice { min-height: 1.3em; margin-top: 9px; font-size: .83rem; color: #5d6058; }
+    .notice[data-error="true"] { color: var(--red); }
+    dialog { border: 1px solid var(--edge); border-radius: 8px; background: var(--white); color: var(--ink); width: min(calc(100% - 32px), 400px); padding: 0; margin: auto; }
+    dialog::backdrop { background: rgb(29 26 20 / 34%); }
+    .dialog-body { padding: 23px; }
+    .dialog-body h2 { font: 400 1.45rem/1.4 var(--serif); margin-bottom: 15px; }
+    .dialog-body .dialog-copy { font-size: .88rem; overflow-wrap: anywhere; }
+    .dialog-actions { justify-content: flex-end; margin-top: 20px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    @media (max-width: 630px) {
+      .frame { width: calc(100% - 32px); }
+      .topbar { padding-top: 24px; padding-bottom: 18px; gap: 6px; }
+      .topbar .brand { font-size: 2rem; }
+      .topbar .label { font-size: .55rem; }
+      .header-actions { gap: 2px; }
+      .header-actions .btn, .header-actions .text-btn { padding-inline: 6px; font-size: .77rem; }
+      .header-actions .btn .icon { display: none; }
+      .workspace { padding-top: 24px; }
+      .drop-zone { min-height: 142px; }
+      .directory { margin-top: 28px; }
+      .file-head { display: none; }
+      .file-list .file-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 8px 10px; }
+      .file-name { grid-area: 1 / 1; padding-bottom: 2px; }
+      .file-meta { display: flex; flex-wrap: wrap; gap: 2px 9px; grid-area: 2 / 1; padding-left: 30px; padding-bottom: 3px; line-height: 1.3; }
+      .file-actions { grid-area: 1 / 2 / span 2; align-self: center; gap: 1px; }
+      .file-actions .text-btn { min-width: 44px; padding: 0 4px; }
+      .file-actions .text-btn .icon { display: none; }
+      .ticket-line, .ticket-status { gap: 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+  </style>
+</head>
+<body class="antialiased">
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" class="sr-only">
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m-4 4 4-4 4 4M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v13m-4-4 4 4 4-4M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zm0 0v5h5M9 13h6m-6 4h6"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13m-8 4v5m4-5v5"/></symbol>
+  </svg>
+
+  <main id="auth-screen" class="auth-screen" hidden>
+    <section class="auth-card" aria-labelledby="login-title">
+      <p class="label">Access Verification</p>
+      <h1 id="login-title" class="brand">传书</h1>
+      <form id="login-form" class="auth-form" method="post">
+        <label class="field">访问密码
+          <input id="password" type="password" name="password" autocomplete="current-password" maxlength="512" required aria-describedby="login-error">
+        </label>
+        <p class="error" id="login-error" role="alert"></p>
+        <button class="btn btn-primary" id="login-button" type="submit">解锁档案</button>
+      </form>
+    </section>
+  </main>
+
+  <div id="archive" class="frame mx-auto" hidden>
+    <header class="topbar">
+      <div class="brand-block"><h1 class="brand">传书</h1><p class="label">Personal Archive</p></div>
+      <div class="header-actions flex items-center">
+        <button type="button" id="mkdir" class="btn"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>新建文件夹</button>
+        <button type="button" id="logout" class="text-btn">退出</button>
+      </div>
+    </header>
+    <main class="workspace">
+      <section aria-labelledby="upload-label">
+        <h2 id="upload-label" class="label section-label">Upload</h2>
+        <input type="file" id="file-picker" multiple hidden>
+        <button class="drop-zone" id="drop-zone" type="button">
+          <span class="drop-copy">
+            <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>
+            <strong>拖入文件或点击选择</strong>
+            <small>支持多选 · 保存到当前目录</small>
+          </span>
+        </button>
+        <section id="queue-section" class="queue-section" aria-labelledby="queue-label" hidden>
+          <h2 id="queue-label" class="label section-label">上传队列</h2>
+          <ol id="queue" class="queue"></ol>
+        </section>
+      </section>
+      <section class="directory" aria-labelledby="directory-heading">
+        <div class="directory-top">
+          <div><p class="label">Directory</p><h2 id="directory-heading" class="directory-title">文件目录</h2></div>
+          <span id="item-count" class="count numbers muted"></span>
+        </div>
+        <nav aria-label="当前目录"><ol id="breadcrumbs" class="breadcrumbs"></ol></nav>
+        <div id="file-panel" class="file-panel" aria-busy="false">
+          <div class="file-row file-head" aria-hidden="true"><span>名称</span><span>大小</span><span>修改时间</span><span></span></div>
+          <ul id="files" class="file-list" aria-label="文件和文件夹"></ul>
+          <div id="empty" class="empty" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>
+            <h2>这个文件夹是空的</h2><p>在上方选择文件，或新建文件夹。</p>
+          </div>
+        </div>
+        <p id="notice" class="notice" role="status"></p>
+      </section>
+    </main>
+  </div>
+  <div id="loading-screen" class="auth-screen muted" role="status">正在打开传书…</div>
+
+  <dialog id="action-dialog" aria-labelledby="dialog-title">
+    <form id="action-form" class="dialog-body">
+      <h2 id="dialog-title"></h2>
+      <label id="folder-field" class="field" hidden>文件夹名称
+        <input id="folder-name" maxlength="255" autocomplete="off" aria-describedby="dialog-error">
+      </label>
+      <p id="dialog-copy" class="dialog-copy" hidden></p>
+      <p id="dialog-error" class="error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" id="dialog-cancel" class="btn">取消</button><button type="submit" id="dialog-confirm" class="btn btn-primary"></button></div>
+    </form>
+  </dialog>
+
+  <script nonce="__HOMEDROP_NONCE__">
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const archive = $('archive');
+    const auth = $('auth-screen');
+    const dialog = $('action-dialog');
+    const picker = $('file-picker');
+    const dropZone = $('drop-zone');
+    const uploads = new Set();
+    const pending = [];
+    const dateFormat = new Intl.DateTimeFormat('zh-CN', {year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+    let path = '';
+    let listing = 0;
+    let requestedPath = '';
+    let refreshAfterListing;
+    let dialogAction;
+    let dragDepth = 0;
+
+    function element(tag, className, value) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (value !== undefined) node.textContent = value;
+      return node;
+    }
+
+    function icon(name) {
+      const namespace = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(namespace, 'svg');
+      const use = document.createElementNS(namespace, 'use');
+      svg.setAttribute('class', 'icon');
+      svg.setAttribute('aria-hidden', 'true');
+      use.setAttribute('href', '#i-' + name);
+      svg.append(use);
+      return svg;
+    }
+
+    function urlFor(action, location) {
+      return '/api/' + action + (location === undefined ? '' : '?' + new URLSearchParams({path: location}));
+    }
+
+    function json(method, fields) {
+      return {method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(fields)};
+    }
+
+    async function api(action, location, options) {
+      const response = await fetch(urlFor(action, location), options);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const message = typeof data.detail === 'string' ? data.detail : '操作失败，请重试。';
+        throw Object.assign(new Error(message), {status: response.status});
+      }
+      return data;
+    }
+
+    function showLogin(message = '') {
+      const focus = !archive.hidden || !$('loading-screen').hidden;
+      listing += 1;
+      pending.length = 0;
+      for (const request of uploads) request.abort();
+      uploads.clear();
+      $('queue').replaceChildren();
+      $('queue-section').hidden = true;
+      if (dialog.open) dialog.close();
+      path = '';
+      requestedPath = '';
+      refreshAfterListing = undefined;
+      $('loading-screen').hidden = true;
+      archive.hidden = true;
+      auth.hidden = false;
+      $('password').value = '';
+      $('login-error').textContent = message;
+      if (focus) $('password').focus();
+    }
+
+    function notice(message = '', error = false) {
+      $('notice').textContent = message;
+      $('notice').dataset.error = String(error);
+    }
+
+    async function openPath(nextPath, initial = false, keepNotice = false) {
+      const version = ++listing;
+      requestedPath = nextPath;
+      let ready = false;
+      if (!keepNotice) notice();
+      $('file-panel').setAttribute('aria-busy', 'true');
+      try {
+        const data = await api('list', nextPath);
+        if (version !== listing) return;
+        path = data.path;
+        renderDirectory(data.items);
+        ready = true;
+      } catch (error) {
+        if (version !== listing) return;
+        if (error.status === 401) {
+          showLogin(initial ? '' : '登录已失效，请重新解锁。');
+          return;
+        }
+        const message = error.status ? error.message : '无法连接传书，请稍后重试。';
+        if (initial && archive.hidden) showLogin(message);
+        else notice(message, true);
+      } finally {
+        if (version === listing) {
+          $('loading-screen').hidden = true;
+          auth.hidden = true;
+          archive.hidden = false;
+          $('file-panel').setAttribute('aria-busy', 'false');
+          if (ready && initial) dropZone.focus();
+          const refresh = refreshAfterListing === path;
+          refreshAfterListing = undefined;
+          requestedPath = path;
+          if (refresh) openPath(path, false, true);
+        }
+      }
+    }
+
+    function renderDirectory(items) {
+      const segments = path ? path.split('/') : [];
+      $('breadcrumbs').replaceChildren(...['共享目录', ...segments].map((name, index) => {
+        const current = index === segments.length;
+        const crumb = element(current ? 'span' : 'button', 'crumb', name);
+        if (current) crumb.setAttribute('aria-current', 'page');
+        else crumb.addEventListener('click', () => openPath(segments.slice(0, index).join('/')));
+        const li = element('li');
+        li.append(crumb);
+        return li;
+      }));
+      const rows = document.createDocumentFragment();
+      for (const item of items) rows.append(fileRow(item));
+      $('files').replaceChildren(rows);
+      $('item-count').textContent = `${items.length} 项`;
+      $('empty').hidden = items.length !== 0;
+    }
+
+    function formatSize(bytes) {
+      const labels = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+      let position = 0;
+      while (bytes >= 1024 && position < labels.length - 1) { bytes /= 1024; position += 1; }
+      return `${bytes.toLocaleString('zh-CN', {maximumFractionDigits: position ? 1 : 0})} ${labels[position]}`;
+    }
+
+    function fileRow(item) {
+      const location = path ? `${path}/${item.name}` : item.name;
+      const folder = item.type === 'directory';
+      const row = element('li', 'file-row');
+      const name = element(folder ? 'button' : 'div', 'file-name');
+      name.append(icon(folder ? 'folder' : 'file'), element('span', '', item.name));
+      if (folder) name.addEventListener('click', () => openPath(location));
+      const metadata = element('div', 'file-meta numbers');
+      const size = element('span', 'file-size', folder ? '—' : formatSize(item.size));
+      const date = element('time', 'file-date', dateFormat.format(item.modified * 1000));
+      date.dateTime = new Date(item.modified * 1000).toISOString();
+      metadata.append(size, date);
+      const actions = element('div', 'file-actions');
+      if (!folder) {
+        const download = element('a', 'text-btn');
+        download.href = urlFor('download', location);
+        download.setAttribute('aria-label', `下载 ${item.name}`);
+        download.append(icon('download'), '下载');
+        actions.append(download);
+      }
+      const remove = element('button', 'text-btn delete-btn');
+      remove.setAttribute('aria-label', `删除 ${item.name}`);
+      remove.append(icon('trash'), '删除');
+      remove.addEventListener('click', () => showDialog('delete', location, item.name, folder));
+      actions.append(remove);
+      row.append(name, metadata, actions);
+      return row;
+    }
+
+    $('login-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = $('login-button');
+      button.disabled = true;
+      $('login-error').textContent = '';
+      try {
+        await api('login', undefined, json('POST', {password: $('password').value}));
+        $('password').value = '';
+        await openPath('', true);
+      } catch (error) {
+        $('login-error').textContent = error.status ? error.message : '无法连接传书，请稍后重试。';
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    $('logout').addEventListener('click', async () => {
+      const button = $('logout');
+      button.disabled = true;
+      try {
+        await api('logout', undefined, {method: 'POST'});
+        showLogin();
+      } catch (error) {
+        if (error.status === 401) showLogin();
+        else notice(error.status ? error.message : '退出失败，请检查连接。', true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    function showDialog(action, location, name = '', folder = false) {
+      const deleting = action === 'delete';
+      dialogAction = {action, location};
+      $('dialog-title').textContent = deleting ? '删除' : '新建文件夹';
+      $('dialog-copy').textContent = folder ? `删除空文件夹「${name}」？` : `永久删除「${name}」？`;
+      $('dialog-copy').hidden = !deleting;
+      $('folder-field').hidden = deleting;
+      $('folder-name').required = !deleting;
+      $('folder-name').value = '';
+      $('dialog-error').textContent = '';
+      $('dialog-confirm').textContent = deleting ? '确认删除' : '创建';
+      $('dialog-confirm').className = deleting ? 'btn btn-danger' : 'btn btn-primary';
+      dialog.showModal();
+      $(deleting ? 'dialog-cancel' : 'folder-name').focus();
+    }
+
+    $('mkdir').addEventListener('click', () => showDialog('mkdir', path));
+    $('dialog-cancel').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('cancel', (event) => {
+      if ($('dialog-confirm').disabled) event.preventDefault();
+    });
+    $('action-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const {action, location} = dialogAction;
+      const deleting = action === 'delete';
+      const confirm = $('dialog-confirm');
+      confirm.disabled = true;
+      $('dialog-cancel').disabled = true;
+      $('dialog-error').textContent = '';
+      try {
+        await api(action, location, deleting ? {method: 'DELETE'} : json('POST', {name: $('folder-name').value}));
+        dialog.close();
+        await openPath(path);
+        if (!archive.hidden && $('notice').dataset.error !== 'true') notice(deleting ? '已删除。' : '文件夹已创建。');
+      } catch (error) {
+        if (error.status === 401) showLogin('登录已失效，请重新解锁。');
+        else $('dialog-error').textContent = error.status ? error.message : '操作失败，请检查连接。';
+      } finally {
+        confirm.disabled = false;
+        $('dialog-cancel').disabled = false;
+      }
+    });
+
+    function enqueue(files) {
+      const batch = Array.from(files);
+      if (!batch.length) return;
+      $('queue-section').hidden = false;
+      for (const previous of $('queue').querySelectorAll('[data-state="done"], [data-state="error"]')) previous.remove();
+      for (const file of batch) {
+        const ticket = element('li', 'ticket');
+        const line = element('div', 'ticket-line');
+        const name = element('span', 'ticket-name', file.name);
+        const summary = element('span', 'ticket-status numbers');
+        const percent = element('span', '', '0%');
+        const status = element('span', '', '等待');
+        status.setAttribute('role', 'status');
+        const meter = element('div', 'meter');
+        meter.setAttribute('aria-hidden', 'true');
+        const bar = element('span');
+        const error = element('p', 'error');
+        error.setAttribute('role', 'alert');
+        summary.append(percent, status);
+        line.append(name, summary);
+        meter.append(bar);
+        ticket.append(line, meter, error);
+        $('queue').append(ticket);
+        pending.push({file, location: path, ticket, name, status, percent, bar, error});
+      }
+      pumpUploads();
+    }
+
+    function pumpUploads() {
+      while (pending.length && uploads.size < 2) uploadFile(pending.shift());
+    }
+
+    function uploadFile(job) {
+      const request = new XMLHttpRequest();
+      const progress = (value) => {
+        job.percent.textContent = `${value}%`;
+        job.bar.style.width = `${value}%`;
+      };
+      const fail = (message) => {
+        job.status.textContent = '失败';
+        job.error.textContent = message;
+        job.ticket.dataset.state = 'error';
+      };
+      job.status.textContent = '上传中';
+      uploads.add(request);
+      request.open('POST', urlFor('upload', job.location));
+      request.responseType = 'json';
+      request.upload.addEventListener('progress', (event) => {
+        if (event.lengthComputable && event.total > 0) progress(Math.min(100, Math.floor(event.loaded / event.total * 100)));
+      });
+      request.upload.addEventListener('load', () => {
+        progress(100);
+        job.status.textContent = '保存中';
+      });
+      request.addEventListener('load', () => {
+        if (request.status === 401) {
+          showLogin('登录已失效，请重新解锁后上传。');
+          return;
+        }
+        if (request.status !== 201) {
+          fail(typeof request.response?.detail === 'string' ? request.response.detail : '上传失败，请重新选择文件。');
+          return;
+        }
+        const saved = request.response?.files?.[0];
+        if (saved) job.name.textContent = saved.name;
+        progress(100);
+        job.status.textContent = '已上传';
+        job.ticket.dataset.state = 'done';
+        if (requestedPath !== job.location) return;
+        if ($('file-panel').getAttribute('aria-busy') === 'true') refreshAfterListing = job.location;
+        else openPath(job.location, false, true);
+      });
+      request.addEventListener('error', () => fail('连接中断，请重新选择文件。'));
+      request.addEventListener('loadend', () => {
+        uploads.delete(request);
+        pumpUploads();
+      });
+      const body = new FormData();
+      body.append('files', job.file);
+      request.send(body);
+    }
+
+    dropZone.addEventListener('click', () => picker.click());
+    picker.addEventListener('change', () => { enqueue(picker.files); picker.value = ''; });
+    const isFileDrag = (event) => Array.from(event.dataTransfer?.types || []).includes('Files');
+    dropZone.addEventListener('dragenter', (event) => {
+      if (!isFileDrag(event)) return;
+      event.preventDefault();
+      dragDepth += 1;
+      dropZone.classList.add('dragging');
+    });
+    dropZone.addEventListener('dragover', (event) => {
+      if (isFileDrag(event)) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; }
+    });
+    dropZone.addEventListener('dragleave', () => {
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (!dragDepth) dropZone.classList.remove('dragging');
+    });
+    dropZone.addEventListener('drop', (event) => {
+      event.preventDefault();
+      dragDepth = 0;
+      dropZone.classList.remove('dragging');
+      if (event.dataTransfer) enqueue(event.dataTransfer.files);
+    });
+    window.addEventListener('dragover', (event) => { if (isFileDrag(event)) event.preventDefault(); });
+    window.addEventListener('drop', (event) => { if (isFileDrag(event)) event.preventDefault(); });
+
+    openPath('', true);
+  </script>
+</body>
+</html>
